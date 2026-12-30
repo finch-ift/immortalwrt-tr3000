@@ -55,7 +55,6 @@ echo 1 > /sys/class/gpio/modem_power/value
 
 ## 第三方软件包
 
-- [OpenClash](https://github.com/vernesong/OpenClash)
 - [Bandix](https://github.com/timsaya/luci-app-bandix)
 - [luci-theme-aurora](https://github.com/eamonxg/luci-theme-aurora)
 - [luci-app-aurora-config](https://github.com/eamonxg/luci-app-aurora-config)
@@ -64,6 +63,21 @@ echo 1 > /sys/class/gpio/modem_power/value
 - kmod-usb-net-cdc-ether
 - kmod-usb-net-rndis
 - kmod-mtd-rw
+
+---
+
+## 代理方案
+
+**256M 固件（默认构建）不内置代理插件**（256MB RAM 上 OpenClash 的 Ruby 依赖是 OOM 主因）；`config/128m.config` / `128muboot.config` 目前仍保留 OpenClash。256M 镜像使用 [ShellCrash](https://github.com/juewuy/ShellCrash) + mihomo 核心在设备上 SSH 在线安装（Clash 订阅与其它设备的 OpenClash 通用），固件已编入所需运行时（nftables、kmod-nft-tproxy、kmod-tun、curl、bash）。
+
+```sh
+# 官方推荐 jsDelivr 源安装（GitHub raw 国内常失败），装完运行 crash 进菜单选 mihomo 核心
+export url='https://testingcf.jsdelivr.net/gh/juewuy/ShellCrash@master' \
+  && sh -c "$(curl -kfsSl $url/install.sh)" \
+  && . /etc/profile >/dev/null
+```
+
+> 注意：启用透明代理前先关闭 TurboACC 硬件加速 / 软件流量卸载（`kmod-mediatek_hnat` 会把已建立连接抢走，LAN 流量不进 TPROXY，表现为"装了但部分设备不走代理"）。
 
 ---
 
