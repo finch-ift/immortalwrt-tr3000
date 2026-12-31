@@ -68,14 +68,12 @@ echo 1 > /sys/class/gpio/modem_power/value
 
 ## 代理方案
 
-**256M 固件（默认构建）不内置代理插件**（256MB RAM 上 OpenClash 的 Ruby 依赖是 OOM 主因）；`config/128m.config` / `128muboot.config` 目前仍保留 OpenClash。256M 镜像使用 [ShellCrash](https://github.com/juewuy/ShellCrash) + mihomo 核心在设备上 SSH 在线安装（Clash 订阅与其它设备的 OpenClash 通用），固件已编入所需运行时（nftables、kmod-nft-tproxy、kmod-tun、curl、bash）。
+**256M 固件（默认构建）已内置 [ShellCrash](https://github.com/juewuy/ShellCrash)（锁 commit）+ mihomo v1.19.36 核心**（256MB RAM 上 OpenClash 的 Ruby 依赖是 OOM 主因，已移除；`config/128m.config` / `128muboot.config` 目前仍保留 OpenClash）。
 
-```sh
-# 官方推荐 jsDelivr 源安装（GitHub raw 国内常失败），装完运行 crash 进菜单选 mihomo 核心
-export url='https://testingcf.jsdelivr.net/gh/juewuy/ShellCrash@master' \
-  && sh -c "$(curl -kfsSl $url/install.sh)" \
-  && . /etc/profile >/dev/null
-```
+- **刷机后唯一要做的**：SSH 敲 `crash` → 第 1 项填订阅链接（hy2 / vless / anytls 等全支持，Clash 订阅与其它设备的 OpenClash 通用）。订阅是私人凭据，不会也不应预置进公开发布的固件。
+- 首次开机由 `files/etc/uci-defaults/99-shellcrash` 自动完成安装（官方 init.sh，非交互；失败下次开机自动重试）。mihomo 核心以 `CrashCore.raw` 裸存闪存、符号链接方式运行，不占整块 RAM。
+- LuCI 的 ShellCrashUI 面板提供启停和 Zashboard 入口；核心与 ShellCrash 升级均在 `crash` 菜单第 9 项完成。
+- 手动重装（如固件未内置的旧版本）：官方 jsDelivr 源，`export url='https://testingcf.jsdelivr.net/gh/juewuy/ShellCrash@master' && sh -c "$(curl -kfsSl $url/install.sh)" && . /etc/profile >/dev/null`
 
 > 注意：启用透明代理前先关闭 TurboACC 硬件加速 / 软件流量卸载（`kmod-mediatek_hnat` 会把已建立连接抢走，LAN 流量不进 TPROXY，表现为"装了但部分设备不走代理"）。
 
