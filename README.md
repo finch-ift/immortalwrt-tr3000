@@ -10,16 +10,7 @@
 
 编译自 https://github.com/padavanonly/immortalwrt-mt798x-6.6 ，兼容 Cudy Tr3000 128M 新 flash
 
----
-
-## 大分区 ubootmod 固件
-
-本仓库默认编译的 ubootmod 固件为 112M 分区，若你想编译 122M 分区固件，请将 `diy-part2.sh` 中取消以下注释：
-
-```sh
-# set ubi to 122M
-# sed -i 's/reg = <0x5c0000 0x7000000>;/reg = <0x5c0000 0x7a40000>;/' target/linux/mediatek/dts/mt7981b-cudy-tr3000-v1-ubootmod.dts
-```
+**本仓库只构建 256M 版本固件**（128M 配置已移除）。
 
 ---
 
@@ -28,8 +19,6 @@
 编译自 https://github.com/weekdaycare/bl-mt798x-dhcpd 感谢大佬开源，兼容新 flash
 
 ![](/uboot.png)
-
-128M uboot 为三分区 uboot 支持原厂 ubi 大小 64MB，扩容 ubi 分区 112MB，最大 ubi 分区 122MB
 
 256M uboot 为单分区 uboot
 
@@ -68,7 +57,7 @@ echo 1 > /sys/class/gpio/modem_power/value
 
 ## 代理方案
 
-**256M 固件（默认构建）已内置 [ShellCrash](https://github.com/juewuy/ShellCrash)（锁 commit）+ mihomo v1.19.36 核心**（256MB RAM 上 OpenClash 的 Ruby 依赖是 OOM 主因，已移除；`config/128m.config` / `128muboot.config` 目前仍保留 OpenClash）。
+**256M 固件（唯一构建目标）已内置 [ShellCrash](https://github.com/juewuy/ShellCrash)（锁 commit）+ mihomo v1.19.36 核心**（256MB RAM 上 OpenClash 的 Ruby 依赖是 OOM 主因，已移除）。
 
 - **刷机后唯一要做的**：SSH 敲 `crash` → 第 1 项填订阅链接（hy2 / vless / anytls 等全支持，Clash 订阅与其它设备的 OpenClash 通用）。订阅是私人凭据，不会也不应预置进公开发布的固件。
 - 首次开机由 `files/etc/uci-defaults/99-shellcrash` 自动完成安装（官方 init.sh，非交互；失败下次开机自动重试）。mihomo 核心以 `CrashCore.raw` 裸存闪存、符号链接方式运行，不占整块 RAM。
