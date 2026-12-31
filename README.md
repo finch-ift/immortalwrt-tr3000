@@ -6,9 +6,12 @@
 
 ---
 
-## immortalwrt 源码
+## 上游与来源
 
-编译自 https://github.com/padavanonly/immortalwrt-mt798x-6.6 ，兼容 Cudy Tr3000 128M 新 flash
+- 固件源码来自 [padavanonly/immortalwrt-mt798x-6.6](https://github.com/padavanonly/immortalwrt-mt798x-6.6)，每次构建时克隆 `openwrt-24.10-6.6` 分支。该源码仓库也兼容 Cudy TR3000 的 128M 新闪存版本。
+- 本仓库的直接上游是 [weekdaycare/immortalwrt-mt7981-cudy-tr3000](https://github.com/weekdaycare/immortalwrt-mt7981-cudy-tr3000)。本仓库是**独立仓库（非 GitHub fork）**，手动跟随其同步。
+- DHCP uboot 源码来自 [weekdaycare/bl-mt798x-dhcpd](https://github.com/weekdaycare/bl-mt798x-dhcpd)，基于 [hanwckf/bl-mt798x](https://github.com/hanwckf/bl-mt798x)。
+- 流水线沿用 [P3TERX/Actions-OpenWrt](https://github.com/P3TERX/Actions-OpenWrt) 模板及其 MIT 许可证。
 
 **本仓库只构建 256M 版本固件**（128M 配置已移除）。
 
@@ -16,11 +19,11 @@
 
 ## DHCP uboot
 
-编译自 https://github.com/weekdaycare/bl-mt798x-dhcpd 感谢大佬开源，兼容新 flash
-
 ![](/uboot.png)
 
-256M uboot 为单分区 uboot
+本仓库编译的 256M uboot 为单分区版。
+
+若设备装的是多布局 uboot，通过其 Web 界面刷写 256M 固件时，MTD 布局必须选 **`maximum-240m`**。选择 `default` 会刷写成功，但系统无法启动（2026-12-31 实测）。
 
 ---
 
@@ -57,12 +60,13 @@ echo 1 > /sys/class/gpio/modem_power/value
 
 ## 代理方案
 
-**256M 固件（唯一构建目标）已内置 [ShellCrash](https://github.com/juewuy/ShellCrash)（锁 commit）+ mihomo v1.19.36 核心**（256MB RAM 上 OpenClash 的 Ruby 依赖是 OOM 主因，已移除）。
+**256M 固件（唯一构建目标）已内置 [ShellCrash](https://github.com/juewuy/ShellCrash)（锁 commit）+ mihomo v1.19.36 核心**。为减少 Ruby 依赖带来的内存开销和 OOM 风险，固件已移除 OpenClash。
+
+「256M」指 256 MB NAND 闪存；设备实际配有 512 MB RAM（2026-12-31 实机 `free` 实测总内存约 485 MiB）。
 
 - **刷机后唯一要做的**：SSH 敲 `crash` → 第 1 项填订阅链接（hy2 / vless / anytls 等全支持，Clash 订阅与其它设备的 OpenClash 通用）。订阅是私人凭据，不会也不应预置进公开发布的固件。
 - 首次开机由 `files/etc/uci-defaults/99-shellcrash` 自动完成安装（官方 init.sh，非交互；失败下次开机自动重试）。mihomo 核心以 `CrashCore.raw` 裸存闪存、符号链接方式运行，不占整块 RAM。
 - LuCI 的 ShellCrashUI 面板提供启停和 Zashboard 入口；核心与 ShellCrash 升级均在 `crash` 菜单第 9 项完成。
-- 手动重装（如固件未内置的旧版本）：官方 jsDelivr 源，`export url='https://testingcf.jsdelivr.net/gh/juewuy/ShellCrash@master' && sh -c "$(curl -kfsSl $url/install.sh)" && . /etc/profile >/dev/null`
 
 > 注意：启用透明代理前先关闭 TurboACC 硬件加速 / 软件流量卸载（`kmod-mediatek_hnat` 会把已建立连接抢走，LAN 流量不进 TPROXY，表现为"装了但部分设备不走代理"）。
 
@@ -91,51 +95,23 @@ SSH 步骤最多运行 15 分钟，请在超时前保存配置并创建 `continu
 
 ## 编译注意事项
 
-GitHub Actions 存储有限，大型软件包（如 sing-box 或 alist）建议使用预编译方式，而不是源码编译，即在编译过程中加入已经编译好现成软件包。否则你应该会碰到超长编译时间 + 超出 Action 储存。示例：
-
-```sh
-# 创建存储二进制文件的目录
-BIN_DIR="$GITHUB_WORKSPACE/openwrt/files/usr/bin"
-mkdir -p "$BIN_DIR"
-
-# -------- 下载并解压 xray-core ARM64 -------
-echo "Downloading xray-core..."
-curl -L -o xray.zip https://github.com/XTLS/Xray-core/releases/download/v25.10.15/Xray-linux-arm64-v8a.zip
-unzip -o xray.zip -d "$BIN_DIR"
-chmod +x "$BIN_DIR/xray"
-rm xray.zip
-
-# -------- 下载并解压 sing-box ARM64 -------
-echo "Downloading sing-box..."
-curl -L -o sing-box.tar.gz https://github.com/SagerNet/sing-box/releases/download/v1.12.12/sing-box-1.12.12-linux-arm64.tar.gz
-TMP_DIR=$(mktemp -d)
-tar -xzf sing-box.tar.gz -C "$TMP_DIR"
-mv "$TMP_DIR"/sing-box-1.12.12-linux-arm64/sing-box "$BIN_DIR"/sing-box
-chmod +x "$BIN_DIR/sing-box"
-rm -rf "$TMP_DIR"
-rm sing-box.tar.gz
-```
+仓库根目录的 `files/`（ShellCrash 首启脚本）由 `diy-part1.sh` 在构建时拷入克隆的源码树、随固件打包；工作流本身不做目录叠加。GitHub Actions 存储有限，大型二进制（代理核心等）应走这种预置方式而非源码编译。
 
 ---
 
 ## Credits
 
-- [bl-mt798x-dhcpd](https://github.com/weekdaycare/bl-mt798x-dhcpd)
-- [bl-mt798x](https://github.com/hanwckf/bl-mt798x)
-- [immortalwrtwrt](https://github.com/padavanonly/immortalwrt-mt798x-6.6)
-- [P3TERX](https://github.com/P3TERX)
-- [Microsoft Azure](https://azure.microsoft.com)
+感谢 [OpenWrt](https://github.com/openwrt/openwrt) 和 [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)。固件、uboot 和流水线模板的来源见「上游与来源」。
+
+本仓库使用的 GitHub Actions 平台及工具致谢
+
 - [GitHub Actions](https://github.com/features/actions)
-- [OpenWrt](https://github.com/openwrt/openwrt)
-- [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)
-- [Mikubill/transfer](https://github.com/Mikubill/transfer)
 - [softprops/action-gh-release](https://github.com/softprops/action-gh-release)
 - [Mattraks/delete-workflow-runs](https://github.com/Mattraks/delete-workflow-runs)
-- [dev-drprasad/delete-older-releases](https://github.com/dev-drprasad/delete-older-releases)
 - [peter-evans/repository-dispatch](https://github.com/peter-evans/repository-dispatch)
 
 ---
 
 ## License
 
-[MIT](https://github.com/P3TERX/Actions-OpenWrt/blob/main/LICENSE) © [**P3TERX**](https://p3terx.com)
+[MIT](LICENSE) © [**P3TERX**](https://p3terx.com)
