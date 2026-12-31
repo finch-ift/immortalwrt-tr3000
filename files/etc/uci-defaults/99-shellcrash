@@ -1,0 +1,25 @@
+#!/bin/sh
+# First-boot auto-install of the preloaded ShellCrash (official init.sh,
+# non-interactive: install dir preset via env clashdir).
+# The mihomo core is preloaded at /etc/ShellCrash/CrashCore.raw by the image
+# build (see diy-part1.sh); init.sh does not touch that file.
+# Exit non-zero on failure so OpenWrt keeps this script and retries on the
+# next boot; exit 0 (script removed) only after a verified install.
+
+TARBALL="/root/ShellCrash.tar.gz"
+
+# nothing to do, or already installed
+[ -f "$TARBALL" ] && [ ! -d /etc/ShellCrash/libs ] || exit 0
+
+mkdir -p /tmp/SC_tmp || exit 1
+tar -xzf "$TARBALL" -C /tmp/SC_tmp || exit 1
+
+clashdir=/etc/ShellCrash
+export clashdir
+sh /tmp/SC_tmp/init.sh >/tmp/shellcrash-install.log 2>&1 || exit 1
+
+rm -rf /tmp/SC_tmp
+
+# success criterion: procd service installed by init.sh
+[ -f /etc/init.d/shellcrash ] && exit 0
+exit 1
