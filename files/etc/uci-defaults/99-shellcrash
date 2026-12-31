@@ -7,9 +7,13 @@
 # next boot; exit 0 (script removed) only after a verified install.
 
 TARBALL="/root/ShellCrash.tar.gz"
+SERVICE=/etc/init.d/shellcrash
 
-# nothing to do, or already installed
-[ -f "$TARBALL" ] && [ ! -d /etc/ShellCrash/libs ] || exit 0
+# nothing to install, or already fully installed.
+# NOTE: check the procd service, NOT /etc/ShellCrash/libs — init.sh moves
+# libs/ in before it creates the service, so a partial install must retry.
+[ -f "$SERVICE" ] && exit 0
+[ -f "$TARBALL" ] || exit 0
 
 mkdir -p /tmp/SC_tmp || exit 1
 tar -xzf "$TARBALL" -C /tmp/SC_tmp || exit 1
@@ -21,5 +25,5 @@ sh /tmp/SC_tmp/init.sh >/tmp/shellcrash-install.log 2>&1 || exit 1
 rm -rf /tmp/SC_tmp
 
 # success criterion: procd service installed by init.sh
-[ -f /etc/init.d/shellcrash ] && exit 0
+[ -f "$SERVICE" ] && exit 0
 exit 1

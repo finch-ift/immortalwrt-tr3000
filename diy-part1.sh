@@ -58,5 +58,5 @@ if [ "${DEVICE_INPUT:-}" = "256M" ] && [ -d "$GITHUB_WORKSPACE/files" ]; then
   # sanity: uncompressed mihomo is a >50MB binary; catches truncated downloads
   [ "$(stat -c %s files/etc/ShellCrash/CrashCore.raw)" -gt 50000000 ]
   chmod 755 files/etc/ShellCrash/CrashCore.raw
-)
+) || exit 1
 fi
